@@ -1,0 +1,70 @@
+# =====================================================================
+# MS-A -- ordinary sequential fine-tuning (valid IOD baseline), 40->60->80
+#
+# No teacher, no replay, no label repair. Sequential: stage0 -> T1 -> T2, each
+# transition loading the previous MS-A checkpoint. Identical controls to the
+# completed 40+40 conditions (Section 2). Every key below is consumed by
+# src/multistage_gradient_audit/checks_ms.py (config assertions) and the
+# runtime method_audit; none is decorative.
+# =====================================================================
+experiment: yolov12s_world_multistage_no_repair
+condition_id: MS-A
+training_mode: ordinary_sequential_fine_tuning
+valid_incremental_method: true
+oracle_diagnostic: false
+uses_hidden_training_annotations: false
+
+base_config: configs/yoloworld_s_yolo12s_coco.py
+protocol: configs/continual/protocols/loco_coco_40_20_20.yaml
+protocol_complete_hash: a6bafcd0b7f7c7904d315308c0cb9327f1d26aaa908f33625d49cff34ff2f552
+fixed_evaluation_dir: data/continual_protocols/loco_coco_40_20_20/fixed_evaluation
+
+init:
+  backbone_checkpoint: data/weights/yolo12s.pt
+  text_encoder: data/weights/clip-vit-base-patch32
+  text_encoder_frozen: true
+  exposure: coco80_detection_pretrained_continual_adaptation
+  stage0_checkpoint_reuse: fresh_per_seed   # proven required (init_reuse_audit.json)
+
+# Trainable/frozen modules -- VERIFIED from the completed C configs (method_audit.json:
+# 11,602,840 / 80,479,064 trainable; no freeze_stages) and PRESERVED unchanged.
+trainable_modules:
+  vision_backbone: true    # NOT frozen after stage 0 (matches completed experiment)
+  neck: true
+  head: true
+  clip_text_encoder: false
+  text_lr_mult: 0.01
+
+schedule:
+  max_epochs: 20
+  close_mosaic_epochs: 10
+  batch_size: 16
+  base_lr: 0.0002
+  weight_decay: 0.05
+  img_scale: [640, 640]
+  optimizer: AdamW
+  precision: amp_fp16
+
+seeds: [0, 1, 2]
+
+replay:
+  enabled: false
+label_repair:
+  enabled: false
+teacher_policy: none
+
+# All prohibited mechanisms must be INACTIVE (asserted by checks_ms + method_audit).
+prohibited_methods:
+  knowledge_distillation: false
+  online_ema_mean_selftraining_teacher: false
+  confidence_weighted_pseudo_loss: false
+  gradient_projection_surgery_gating_alignment: false
+  peft_lora_adapters_prompts_fisher: false
+  cpr_iks_cakd_erd_gda: false
+  generative_replay: false
+
+gradient_diagnostics:
+  non_interventional: true
+  alter_optimization: false
+
+hidden_label_access: forbidden

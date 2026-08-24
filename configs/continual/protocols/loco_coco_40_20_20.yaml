@@ -1,0 +1,160 @@
+# =====================================================================
+# Class-incremental protocol: LoCo COCO 40+20+20 (3 stages)
+#   T0 (40 base) -> T1 (+20) -> T2 (+20)   ==   40 -> 60 -> 80
+#
+# Recovered VERBATIM from the READ-ONLY reference repo:
+#   yolo_iod/YOLO-IOD/script/loco_coco_split.py
+#     - `g_40_20` defines the THREE task groups used by pattern "40+20+20"
+#       (see the __main__ dispatch: pattern == "40+20+20" -> g_40_20).
+#         g_40_20[0] = 40 base classes  (T0)   -- IDENTICAL names/order to g_40_40[0]
+#         g_40_20[1] = 20 classes       (T1)
+#         g_40_20[2] = 20 classes       (T2)
+#     - `random.seed(42)` at module import; each image containing >=1 grouped
+#       object is assigned to EXACTLY ONE stage via `random.choice(groups)` in
+#       source image order -> mutually-exclusive stage TRAIN images. Other-stage
+#       annotations on an assigned image are dropped. VAL is cumulative.
+#   yolo_iod git: repo YOLO-IOD, branch master, HEAD 7fc06dd06f3d719fe05e517e7fcfdb6c19719a20
+#     script/loco_coco_split.py sha256 recorded in the protocol_manifest.
+#
+# IMPORTANT (Section 5 of the task prompt):
+#   * The T0 CLASS NAMES/ORDER are identical to the completed 40+40 protocol,
+#     BUT the per-image STAGE ASSIGNMENT differs, because a 3-group split changes
+#     which images are cross-group and therefore changes the seeded random.choice
+#     draw sequence. Stage-0 IMAGES for 40+20+20 are NOT the same as 40+40.
+#     => A 40+40 stage-0 checkpoint MUST NOT be reused here (see Phase 2).
+#   * Only the PROTOCOL is taken from yolo_iod; NONE of its CL mechanisms
+#     (KD/CPR/IKS/GPS/unknown/pseudo) are used.
+#
+# Reproduced by the project's validated, N-stage generator
+#   tools/continual/create_incremental_split.py
+# which faithfully reproduces the LoCo mutual-exclusion policy (seed 42,
+# per-image random.choice over the sorted set of stages present, in source
+# image order) and keeps ORIGINAL COCO category ids (this project's convention),
+# exactly as was done for the completed loco_coco_40_40 protocol.
+# =====================================================================
+name: loco_coco_40_20_20
+dataset: loco_coco
+data_root: /home/huanghai/yolo_world_test/data/coco
+train_ann: annotations/instances_train2017.json
+val_ann: annotations/instances_val2017.json
+train_img_prefix: train2017/
+val_img_prefix: val2017/
+
+# LoCo g_40_20 custom order. Contiguous id = index (T0 0-39, T1 40-59, T2 60-79).
+# Old-class ids stay stable across stages (new classes appended).
+class_order:
+  # ---- stage 0 : T0 base 40, g_40_20[0] ----
+  - person
+  - bicycle
+  - car
+  - motorcycle
+  - airplane
+  - bus
+  - train
+  - truck
+  - boat
+  - traffic light
+  - fire hydrant
+  - stop sign
+  - parking meter
+  - bench
+  - bird
+  - dog
+  - horse
+  - sheep
+  - cow
+  - elephant
+  - bear
+  - zebra
+  - giraffe
+  - backpack
+  - umbrella
+  - handbag
+  - tie
+  - suitcase
+  - frisbee
+  - skis
+  - snowboard
+  - sports ball
+  - kite
+  - baseball bat
+  - baseball glove
+  - skateboard
+  - surfboard
+  - tennis racket
+  - hair drier
+  - toothbrush
+  # ---- stage 1 : T1 +20, g_40_20[1] ----
+  - cat
+  - couch
+  - potted plant
+  - bed
+  - tv
+  - laptop
+  - mouse
+  - remote
+  - keyboard
+  - cell phone
+  - book
+  - clock
+  - vase
+  - scissors
+  - teddy bear
+  - toaster
+  - hot dog
+  - donut
+  - toilet
+  - banana
+  # ---- stage 2 : T2 +20, g_40_20[2] ----
+  - bottle
+  - wine glass
+  - cup
+  - fork
+  - knife
+  - spoon
+  - bowl
+  - apple
+  - sandwich
+  - orange
+  - broccoli
+  - carrot
+  - pizza
+  - cake
+  - dining table
+  - microwave
+  - oven
+  - sink
+  - refrigerator
+  - chair
+
+stage_sizes: [40, 20, 20]
+
+# LoCo mutually-exclusive image assignment (recovered; seed 42)
+split_seed: 42
+train_policy:
+  mutually_exclusive_images: true      # each train image belongs to ONE stage
+  keep_only_new_class_annotations: true
+val_policy:
+  include_image_if_has_cumulative_class: true
+  keep_only_cumulative_class_annotations: true
+
+# Schedule: preserve the completed experiment's per-incremental-stage schedule
+# (loco_coco_40_40) unchanged (Section 2 fair-control). Each incremental stage
+# uses the SAME budget as the validated 40+40 stage-1 training. Documented, not
+# silently changed. yolo_iod uses per-task fine-tuning; the 40+40 project schedule
+# (20 epochs / stage, close_mosaic@10) is the matched control carried forward.
+schedule:
+  max_epochs: 20
+  close_mosaic_epochs: 10
+  batch_size: 16
+  base_lr: 0.0002
+  weight_decay: 0.05
+  img_scale: [640, 640]
+  optimizer: AdamW
+
+evaluation:
+  metric: bbox
+  classwise: true
+  proposal_nums: [100, 1, 10]
+
+seeds: [0, 1, 2]

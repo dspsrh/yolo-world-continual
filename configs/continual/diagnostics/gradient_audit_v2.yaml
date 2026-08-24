@@ -1,0 +1,110 @@
+# =====================================================================
+# Gradient Audit v2 -- NON-INTERVENTIONAL diagnostic (Section 10)
+#
+# Measurement only. Its hooks, source decomposition, functional optimizer
+# calculations, and virtual forward passes MUST NOT change the optimizer update,
+# schedule, RNG trajectory, AMP scaler, EMA, buffers, .grad tensors, checkpoint
+# content, or model results. No gradient projection/surgery/gating/alignment/
+# reweighting/PEFT/optimizer intervention. Every key is consumed by the v2 modules.
+# =====================================================================
+experiment: gradient_audit_v2
+diagnostic_only: true
+intervenes_in_training: false
+protocol_complete_hash: a6bafcd0b7f7c7904d315308c0cb9327f1d26aaa908f33625d49cff34ff2f552
+
+# ---- probe checkpoints + schedule (Section 10.1) --------------------
+probe_targets:
+  - {condition: MS-A, seeds: [0], transitions: [T1, T2]}
+  - {condition: MS-C, seeds: [0], transitions: [T1, T2]}
+  - {condition: O-IGNORE, seeds: [0], transitions: [T2]}
+  - {condition: O-POSITIVE, seeds: [0], transitions: [T2]}
+  - {condition: MS-C, seeds: [1, 2], transitions: [T1, T2], after: seed0_validity}
+  - {condition: MS-A, seeds: [1, 2], transitions: [T1, T2], when: affordable_no_schedule_change}
+probe_epochs: [0, 1, 5, 10, 19, 20]     # before/epoch1/mid/late/penultimate/final (20-epoch schedule)
+probe_epochs_note: "adapt only if recovered schedule != 20 epochs; preserve early/mid/late/final fractions"
+
+probe_batches:
+  num_train_probe_batches: 8            # >= 8, deterministic, size-stratified
+  size_stratified: true
+  held_out_old_probe_set: true          # deterministic, for virtual-update evaluation
+  manifest: probe_batch_manifest.json
+  fix_before_results: true
+  null_on_absent_source: true           # structured null + preserved denominator
+
+# ---- two physically separated diagnostic modes (Section 10.1) -------
+modes:
+  training_safe:
+    sources_allowed: [new_gt, pseudo_old, background, feature_tensors, live_optimizer_state]
+    opens_hidden_annotations: false
+  offline_oracle_reference:
+    sources_allowed: [background_teacher_miss_old, old_oracle_reference]
+    opens_hidden_annotations: true
+    separate_process: true
+    returns_to_training: false          # never returns gradients/thresholds/decisions
+
+# ---- loss decomposition (Section 10.2) -----------------------------
+loss_buckets:
+  - new_gt
+  - pseudo_old_age1
+  - pseudo_old_age2
+  - background_true
+  - background_teacher_miss_old         # offline oracle-reference mode only
+  - background_uncertain_old            # ignore regions -> contribute zero
+  - box_dfl_new
+  - box_dfl_pseudo_old
+reconstruction_tolerance: 1.0e-6        # abs(sum(train components) - real loss)
+oracle_reference_excluded_from_reconstruction: true
+
+# ---- feature-scale attribution (Section 10.3) ----------------------
+feature_scales: [P3, P4, P5]            # true neck outputs consumed by the head
+discover_tensors_empirically: true
+report_param_groups: [region_text_cls_head, box_dfl_head, neck_p3, neck_p4, neck_p5, prior_neck_groups]
+probe_only_hooks: true                  # registered/removed deterministically, never persist
+
+# ---- gradient pairs + metrics (Section 10.4/10.5) ------------------
+gradient_pairs:
+  - [g_new, g_pseudo_old]
+  - [g_new, g_pseudo_age1]
+  - [g_new, g_pseudo_age2]
+  - [g_background_true, g_pseudo_old]
+  - [g_background_teacher_miss_old, g_old_oracle_reference]
+  - [g_background_true, g_old_oracle_reference]
+  - [g_total_training, g_old_oracle_reference]
+  - [g_pseudo_age1, g_pseudo_age2]
+  - [g_new, g_old_oracle_reference]
+oracle_run_extra_pairs:
+  - [g_oracle_ignore_effect, g_old_oracle_reference]
+  - [g_oracle_positive, g_old_oracle_reference]
+metrics: [dot, cosine, norm_a, norm_b, norm_ratio, sign_conflict, raw_weighted,
+          count_normalized, sample_counts, missingness_reason]
+harmful_energy:
+  formula_normalized: "E(i->j)=max(0,-dot(g_i,g_j))/(||g_j||^2+eps)"
+  formula_unnormalized: "H(i,j)=max(0,-dot(g_i,g_j))"
+  eps: 1.0e-12
+aggregation: [mean, std, median, p10, p25, p75, p90, conflict_frequency,
+              magnitude_weighted_conflict_energy, bootstrap_ci]
+
+# ---- optimizer-aware virtual update (Section 10.6/10.7) ------------
+virtual_update:
+  use_real_optimizer_state: true        # AdamW moments, step, betas, eps, wd, bias-correction, lr, scheduler
+  approximate_with_sgd: false
+  method: functional_call_stateless     # torch.func.functional_call; no .step() on real optimizer
+  predicted_delta_L_old: "dot(g_old_ref, delta_theta)"   # positive => increased old loss => harmful
+  measured_delta_L_old: "L_old(theta+delta_theta) - L_old(theta)"
+  verify_against_disposable_real_step: true
+  non_mutation_checks: [params, buffers, optimizer, scheduler, scaler, ema, grad, rng, train_eval_flags, hook_count]
+  fail_on_any_mutation: true
+
+# ---- no-intervention guarantee (Section 10.8) ---------------------
+no_intervention_guarantee:
+  uses_autograd_grad_or_stateless: true
+  affects_loss_weights: false
+  affects_backward_gradients: false
+  affects_optimizer_scheduler_scaler: false
+  affects_which_params_train: false
+  affects_batch_order: false
+  affects_augmentation_rng: false
+  affects_checkpoint_selection: false
+  affects_early_stopping: false
+  affects_cache_thresholds: false
+  affects_seed_continuation: false

@@ -1,0 +1,65 @@
+# Curated top-level requirements for the minimal ABR-inspired object-crop
+# replay class-incremental experiment.  Versions are pinned to EXACTLY match
+# the proven `venv/` stack documented in yolo_world_test/README.md so the new
+# `.venv-object-crop-replay` reproduces the same numerical behaviour.
+#
+# NOTE:
+#   * torch 2.1.0's PyPI wheel bundles the CUDA 12.1 runtime (nvidia-*-cu12
+#     12.1.x) -> no system CUDA is used or installed.
+#   * mmcv is installed separately from the vendored local wheel
+#     (data/weights/wheels/mmcv-2.1.0-cp310-cp310-manylinux1_x86_64.whl) by
+#     setup_venv.sh, because the OpenMMLab wheel index is not on the network
+#     allowlist.
+#   * mmyolo (third_party/mmyolo) and yolo_world (yw_src) are imported via
+#     PYTHONPATH, NOT pip-installed (mirrors scripts/env.sh).
+
+# ---- deep-learning core (CUDA 12.1 bundled) ----
+torch==2.1.0
+torchvision==0.16.0
+numpy==1.26.4
+
+# ---- OpenMMLab detection stack (mmcv installed from local wheel) ----
+mmengine==0.10.6
+mmdet==3.3.0
+
+# ---- vision / data ----
+opencv-python==4.11.0.86
+pycocotools==2.0.11
+pillow==12.2.0
+albumentations==1.3.1
+scikit-image==0.25.2
+scikit-learn==1.7.2
+shapely==2.1.2
+
+# ---- text encoder (frozen CLIP) ----
+transformers==4.36.2
+tokenizers==0.15.2
+
+# ---- Ultralytics backbone provider ----
+ultralytics==8.4.60
+
+# ---- scientific / plotting / reporting ----
+scipy==1.15.3
+pandas==2.3.3
+matplotlib==3.10.9
+PyYAML==6.0.3
+fpdf2==2.8.2          # offline PDF report generation (make_report_pdf.py)
+
+# ---- mmengine/mmdet transitive helpers (pinned to proven versions) ----
+addict==2.4.0
+termcolor==3.3.0
+terminaltables==3.1.10
+prettytable==3.17.0
+yapf==0.43.0
+tqdm==4.67.3
+rich==15.0.0
+
+# ---- runtime introspection / monitoring ----
+psutil==7.2.2
+
+# ---- testing ----
+pytest==8.3.4
+
+# ---- setuptools pin: torch 2.1.0 imports pkg_resources, removed in
+#      setuptools>=81; pin to the version proven in the original venv ----
+setuptools==80.10.2

@@ -1,0 +1,75 @@
+# =====================================================================
+# MS-J -- matched joint 80-class training (non-incremental upper bound)
+#
+# Trains once on the UNION of stage images with complete 80-class annotations in a
+# separately generated joint dataset. It is a declared upper bound, NOT a valid IOD
+# method and NOT an oracle diagnostic. It rejects all oracle-module keys and never
+# shares the oracle path/config namespace. Optimization budget matched to the
+# sequential path by a predeclared unit (documented at run time in step_budget.json).
+# =====================================================================
+experiment: yolov12s_world_multistage_joint_upper_bound
+condition_id: MS-J
+training_mode: joint_80class_non_incremental
+valid_incremental_method: false        # non-incremental upper bound (not an IOD method)
+oracle_diagnostic: false
+uses_hidden_training_annotations: false # uses declared joint anns, not hidden-in-incremental
+
+base_config: configs/yoloworld_s_yolo12s_coco.py
+protocol: configs/continual/protocols/loco_coco_40_20_20.yaml
+protocol_complete_hash: a6bafcd0b7f7c7904d315308c0cb9327f1d26aaa908f33625d49cff34ff2f552
+fixed_evaluation_dir: data/continual_protocols/loco_coco_40_20_20/fixed_evaluation
+
+init:
+  backbone_checkpoint: data/weights/yolo12s.pt
+  text_encoder: data/weights/clip-vit-base-patch32
+  text_encoder_frozen: true
+  exposure: coco80_detection_pretrained_continual_adaptation
+
+trainable_modules:
+  vision_backbone: true
+  neck: true
+  head: true
+  clip_text_encoder: false
+  text_lr_mult: 0.01
+
+schedule:
+  optimizer: AdamW
+  base_lr: 0.0002
+  weight_decay: 0.05
+  img_scale: [640, 640]
+  batch_size: 16
+  precision: amp_fp16
+  close_mosaic_fraction: 0.5             # mirrors 10/20 of the sequential stages
+  loop: IterBasedTrainLoop
+
+joint:
+  enabled: true
+  num_classes: 80
+  train_images: union_of_stage_images
+  annotations: complete_80class
+  match_optimizer_steps_to: [stage0, T1, T2]   # predeclared budget unit = optimizer steps
+  is_leakage_free_oracle: false
+
+seeds: [0, 1, 2]
+
+replay:
+  enabled: false
+label_repair:
+  enabled: false
+teacher_policy: none
+
+prohibited_methods:
+  knowledge_distillation: false
+  online_ema_mean_selftraining_teacher: false
+  confidence_weighted_pseudo_loss: false
+  gradient_projection_surgery_gating_alignment: false
+  peft_lora_adapters_prompts_fisher: false
+  cpr_iks_cakd_erd_gda: false
+  generative_replay: false
+  oracle_module_keys: false              # J must reject any oracle key
+
+gradient_diagnostics:
+  non_interventional: true
+  alter_optimization: false
+
+hidden_label_access: forbidden

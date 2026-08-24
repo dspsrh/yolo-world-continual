@@ -1,0 +1,66 @@
+# =====================================================================
+# Condition D -- OBJECT-CROP REPLAY + FROZEN-TEACHER LABEL REPAIR
+#
+# The complementarity test. Identical to yolov12s_world_label_repair.yaml (C)
+# in EVERY field except the `replay` block (which matches condition B's
+# yolov12s_world_object_replay.yaml exactly), and identical to condition B
+# except the `label_repair` block. D = B + C's label repair.
+#
+# Uses the SAME immutable 100 MB object-crop memory as B and the SAME per-seed
+# frozen teacher cache + threshold file as C. No online teacher / KD / gradient
+# correction (enforced by method_audit_ext).
+# =====================================================================
+experiment: yolov12s_world_object_replay_label_repair
+condition: object_replay_label_repair
+base_config: configs/yoloworld_s_yolo12s_coco.py
+protocol: configs/continual/protocols/loco_coco_40_40.yaml
+
+init:
+  backbone_checkpoint: data/weights/yolo12s.pt
+  text_encoder: data/weights/clip-vit-base-patch32
+  text_encoder_frozen: true
+
+schedule:
+  max_epochs: 20
+  close_mosaic_epochs: 10
+  batch_size: 16
+  base_lr: 0.0002
+  weight_decay: 0.05
+  img_scale: [640, 640]
+  optimizer: AdamW
+  precision: amp_fp16
+
+seeds: [0, 1, 2]
+
+# object-crop replay block: byte-identical to condition B (Section 3/10)
+replay:
+  enabled: true
+  probability: 0.5
+  max_objects_per_image: 2
+  memory_budget_mb: 100
+  context_padding: 0.05
+  min_scale: 0.5
+  max_scale: 1.5
+  max_placement_attempts: 50
+  max_iou_with_existing_boxes: 0.30
+  max_iou_between_replay_boxes: 0.30
+  minimum_box_width: 4
+  minimum_box_height: 4
+  minimum_box_area: 16
+  class_balanced_sampling: true
+
+# label-repair block: byte-identical to condition C (Section 10)
+label_repair:
+  enabled: true
+  teacher_mode: frozen_stage0_cached
+  candidate_floor: 0.05
+  nms_iou: 0.60
+  calibration_match_iou: 0.50
+  positive_precision_target: 0.90
+  ignore_precision_target: 0.50
+  minimum_calibration_predictions: 20
+  positive_loss_weight: 1.0
+  confidence_weighted_loss: false
+  ignore_negative_classification: true
+  online_teacher: false
+  refresh_cache_during_training: false

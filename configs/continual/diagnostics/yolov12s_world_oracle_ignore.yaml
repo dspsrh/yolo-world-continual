@@ -1,0 +1,56 @@
+# =====================================================================
+# O-IGNORE -- ORACLE DIAGNOSTIC (NOT A VALID IOD METHOD)
+#
+# Seed-0, final transition (T1->T2) ONLY. Starts from the EXACT seed-0 MS-C pre-T2
+# checkpoint and uses the EXACT same rolling teacher cache + thresholds as seed-0
+# MS-C at T2. The ONLY difference vs MS-C: every TEACHER-MISSED hidden old GT region
+# is added to the IGNORE mask (masks contradictory negative classification only; NOT
+# a cls/box/DFL positive). Requires the explicit --allow-oracle-diagnostic flag.
+# =====================================================================
+experiment: yolov12s_world_oracle_ignore
+condition_id: O-IGNORE
+training_mode: oracle_ignore_teacher_miss
+valid_incremental_method: false
+oracle_diagnostic: true
+uses_hidden_training_annotations: true
+requires_oracle_flag: true               # --allow-oracle-diagnostic mandatory
+watermark: "ORACLE DIAGNOSTIC - NOT A VALID IOD METHOD"
+excluded_from_valid_method_aggregation: true
+
+base_config: configs/yoloworld_s_yolo12s_coco.py
+protocol: configs/continual/protocols/loco_coco_40_20_20.yaml
+protocol_complete_hash: a6bafcd0b7f7c7904d315308c0cb9327f1d26aaa908f33625d49cff34ff2f552
+fixed_evaluation_dir: data/continual_protocols/loco_coco_40_20_20/fixed_evaluation
+
+start_from: seed0_MSC_pre_T2_checkpoint   # exact same checksum as seed-0 MS-C at T2
+seed: 0
+stage: 2
+
+# Must exactly equal seed-0 MS-C @ T2 (asserted at run time by oracle equivalence proof)
+inherit_from_msc_seed0_t2:
+  teacher_cache: true
+  thresholds: true
+  optimizer_scheduler_convention: true
+  epoch_step_count: true
+  precision: true
+  augmentations: true
+  data_order_seed: true
+
+oracle:
+  hidden_gt_treatment: ignore_only
+  teacher_miss_definition: hidden_old_gt_not_matched_by_pseudo_or_ignore_at_iou_0.50
+  added_regions_mask: negative_classification_only
+  add_as_positive: false
+
+# hidden-complete annotation path is accepted ONLY here, behind the oracle flag.
+hidden_training_annotations: data/continual_protocols/loco_coco_40_20_20/instances_train_stage2_hidden_old.json
+
+replay: {enabled: false}
+label_repair: {enabled: true, teacher_mode: rolling_frozen_previous_stage_cached}
+teacher_policy: rolling_frozen_previous_stage_cached
+prohibited_methods:
+  knowledge_distillation: false
+  online_ema_mean_selftraining_teacher: false
+  confidence_weighted_pseudo_loss: false
+  gradient_projection_surgery_gating_alignment: false
+gradient_diagnostics: {non_interventional: true, alter_optimization: false}

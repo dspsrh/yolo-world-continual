@@ -25,3 +25,23 @@ __pycache__/
 
 # OS / editor
 .DS_Store
+
+# ---- Experiment outputs & runtime (keep the ~128 GB of data/experiments out of git) ----
+# ~62 GB of experiment runs
+runs/
+# ~126 MB generated artifacts (delete this line if you want some artifacts tracked)
+artifacts/
+# ~105 MB local runtime
+.local_runtime/
+.cache/
+.pytest_cache/
+
+# All Python virtualenvs (venv/ and .analysis-venv/ already covered above; this catches .venv-object-crop-replay/ etc.)
+.venv*/
+
+# Additional model / checkpoint blob types (already ignoring *.pth *.pt *.onnx above)
+*.ckpt
+*.safetensors
+*.h5
+*.tflite
+*.engine

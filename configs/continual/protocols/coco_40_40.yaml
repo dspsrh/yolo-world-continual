@@ -1,0 +1,147 @@
+# =====================================================================
+# Class-incremental protocol: COCO 40+40 (2 stages)
+#
+# Recovered VERBATIM from yolo_iod (READ-ONLY reference), then verified
+# byte-for-byte against COCO's own category order:
+#   * yolo_iod/YOLO-IOD/script/coco2017_split.py
+#       - pattern default "40+40"; categories are taken in COCO's natural
+#         order (the `random.shuffle` line is COMMENTED OUT -> NO shuffle).
+#       - train part[t] keeps ONLY current-stage new-class annotations;
+#         val part[t] keeps CUMULATIVE classes (Section 9 / 15).
+#   * yolo_iod/YOLO-IOD/configs/40_40/yolo_iod_coco_40_40_task0.py
+#       - classes_val = the 40 base classes (person..bottle), 20 epochs.
+#   * yolo_iod/YOLO-IOD/configs/40_40/yolo_iod_coco_40_40_task1.py
+#       - classes = all 80 (cumulative), num_training_classes=80,
+#         ori_num_classes=40, 20 epochs.
+#
+# NOTE: only the *protocol* (class order, stage split, filtering, eval,
+# schedule) is taken from yolo_iod.  NONE of yolo_iod's continual-learning
+# mechanisms (KD / CPR / IKS / GPS / unknown pseudo-labels / UnHead) are
+# used here.
+# =====================================================================
+name: coco_40_40
+dataset: coco
+# absolute; resolved & guarded at runtime (must stay inside HOME_REAL)
+data_root: /home/huanghai/yolo_world_test/data/coco
+train_ann: annotations/instances_train2017.json
+val_ann: annotations/instances_val2017.json
+train_img_prefix: train2017/
+val_img_prefix: val2017/
+
+# COCO natural category-id order (id-sorted). Index in this list == the
+# contiguous class id used everywhere (base 0-39, novel 40-79).  Old-class
+# contiguous ids stay STABLE across stages because new classes are appended.
+class_order:
+  - person          # 0  (coco id 1)
+  - bicycle         # 1  (2)
+  - car             # 2  (3)
+  - motorcycle      # 3  (4)
+  - airplane        # 4  (5)
+  - bus             # 5  (6)
+  - train           # 6  (7)
+  - truck           # 7  (8)
+  - boat            # 8  (9)
+  - traffic light   # 9  (10)
+  - fire hydrant    # 10 (11)
+  - stop sign       # 11 (13)
+  - parking meter   # 12 (14)
+  - bench           # 13 (15)
+  - bird            # 14 (16)
+  - cat             # 15 (17)
+  - dog             # 16 (18)
+  - horse           # 17 (19)
+  - sheep           # 18 (20)
+  - cow             # 19 (21)
+  - elephant        # 20 (22)
+  - bear            # 21 (23)
+  - zebra           # 22 (24)
+  - giraffe         # 23 (25)
+  - backpack        # 24 (27)
+  - umbrella        # 25 (28)
+  - handbag         # 26 (31)
+  - tie             # 27 (32)
+  - suitcase        # 28 (33)
+  - frisbee         # 29 (34)
+  - skis            # 30 (35)
+  - snowboard       # 31 (36)
+  - sports ball     # 32 (37)
+  - kite            # 33 (38)
+  - baseball bat    # 34 (39)
+  - baseball glove  # 35 (40)
+  - skateboard      # 36 (41)
+  - surfboard       # 37 (42)
+  - tennis racket   # 38 (43)
+  - bottle          # 39 (44)  <-- end of base-40 (stage 0)
+  - wine glass      # 40 (46)  <-- start of novel-40 (stage 1)
+  - cup             # 41 (47)
+  - fork            # 42 (48)
+  - knife           # 43 (49)
+  - spoon           # 44 (50)
+  - bowl            # 45 (51)
+  - banana          # 46 (52)
+  - apple           # 47 (53)
+  - sandwich        # 48 (54)
+  - orange          # 49 (55)
+  - broccoli        # 50 (56)
+  - carrot          # 51 (57)
+  - hot dog         # 52 (58)
+  - pizza           # 53 (59)
+  - donut           # 54 (60)
+  - cake            # 55 (61)
+  - chair           # 56 (62)
+  - couch           # 57 (63)
+  - potted plant    # 58 (64)
+  - bed             # 59 (65)
+  - dining table    # 60 (67)
+  - toilet          # 61 (70)
+  - tv              # 62 (72)
+  - laptop          # 63 (73)
+  - mouse           # 64 (74)
+  - remote          # 65 (75)
+  - keyboard        # 66 (76)
+  - cell phone      # 67 (77)
+  - microwave       # 68 (78)
+  - oven            # 69 (79)
+  - toaster         # 70 (80)
+  - sink            # 71 (81)
+  - refrigerator    # 72 (82)
+  - book            # 73 (84)
+  - clock           # 74 (85)
+  - vase            # 75 (86)
+  - scissors        # 76 (87)
+  - teddy bear      # 77 (88)
+  - hair drier      # 78 (89)
+  - toothbrush      # 79 (90)  <-- end of novel-40
+
+# Stage boundaries as cumulative class counts (2-stage; code supports >2).
+stage_sizes: [40, 40]
+
+# --- filtering / overlap policy (recovered from coco2017_split.py) -----
+train_policy:
+  # a training image belongs to stage t if it contains >=1 NEW-stage object
+  include_image_if_has_new_class: true
+  # keep ONLY current-stage new-class annotations in training (old objects
+  # in new images are NOT labelled -> no pseudo-labels, Section 9.2)
+  keep_only_new_class_annotations: true
+val_policy:
+  # a val image belongs to stage t if it contains >=1 CUMULATIVE-class object
+  include_image_if_has_cumulative_class: true
+  keep_only_cumulative_class_annotations: true
+
+# --- per-stage training schedule (recovered; shared by both conditions) -
+schedule:
+  max_epochs: 20
+  close_mosaic_epochs: 10
+  batch_size: 16
+  base_lr: 0.0002
+  weight_decay: 0.05
+  img_scale: [640, 640]
+  optimizer: AdamW
+
+# --- evaluation -------------------------------------------------------
+evaluation:
+  metric: bbox
+  classwise: true
+  proposal_nums: [100, 1, 10]
+
+seeds: [0, 1, 2]

@@ -1,0 +1,9 @@
+condition,seed,stage,reconstruction_ok,optimizer_state_source,predicted_delta_L_old_mean,manifest
+MS-A,0,1,True,real_checkpoint_state,-0.1476342122267657,/home/huanghai/yolo_world_test/runs/multistage_gradient_audit/master_20260822_011238/gradient_audit/MS-A_seed0_stage1/gradient_audit_manifest.json
+MS-A,0,2,True,real_checkpoint_state,-0.08738388001726632,/home/huanghai/yolo_world_test/runs/multistage_gradient_audit/master_20260822_011238/gradient_audit/MS-A_seed0_stage2/gradient_audit_manifest.json
+MS-C,0,1,True,real_checkpoint_state,-0.024540656544754284,/home/huanghai/yolo_world_test/runs/multistage_gradient_audit/master_20260822_011238/gradient_audit/MS-C_seed0_stage1/gradient_audit_manifest.json
+MS-C,0,2,True,real_checkpoint_state,-0.012257275889700823,/home/huanghai/yolo_world_test/runs/multistage_gradient_audit/master_20260822_011238/gradient_audit/MS-C_seed0_stage2/gradient_audit_manifest.json
+MS-C,1,1,True,real_checkpoint_state,-0.02226508802857247,/home/huanghai/yolo_world_test/runs/multistage_gradient_audit/master_20260822_011238/gradient_audit/MS-C_seed1_stage1/gradient_audit_manifest.json
+MS-C,1,2,True,real_checkpoint_state,-0.016221414197893316,/home/huanghai/yolo_world_test/runs/multistage_gradient_audit/master_20260822_011238/gradient_audit/MS-C_seed1_stage2/gradient_audit_manifest.json
+MS-C,2,1,True,real_checkpoint_state,-0.021037691782233452,/home/huanghai/yolo_world_test/runs/multistage_gradient_audit/master_20260822_011238/gradient_audit/MS-C_seed2_stage1/gradient_audit_manifest.json
+MS-C,2,2,True,real_checkpoint_state,-0.01675187818913368,/home/huanghai/yolo_world_test/runs/multistage_gradient_audit/master_20260822_011238/gradient_audit/MS-C_seed2_stage2/gradient_audit_manifest.json

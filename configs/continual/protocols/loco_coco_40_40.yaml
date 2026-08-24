@@ -1,0 +1,142 @@
+# =====================================================================
+# Class-incremental protocol: LoCo COCO 40+40 (2 stages) -- PRIMARY
+#
+# Recovered VERBATIM from yolo_iod (READ-ONLY reference) and verified:
+#   * yolo_iod/YOLO-IOD/script/loco_coco_split.py
+#       - `g_40_40` defines the CUSTOM class order (base then novel).
+#       - `random.seed(42)`; each image with objects is assigned to EXACTLY
+#         ONE stage via `random.choice(list(groups))` -> mutually-exclusive
+#         stage images (no inter-stage train image overlap). Other-stage
+#         annotations on an assigned image are dropped. VAL is cumulative.
+#   * On-disk clean split: data/coco/loco_annotations/40+40(order)/
+#         instances_train2017_part{0,1}.json, loco_class_cats_stage{0,1}.json
+#   * work_dirs/yolo_iod_loco_coco_40_40_{task0,stage1,task1}(+_y12) prove
+#     LoCo (incl. a yolo12 backbone variant) is the RUN protocol with logs.
+#
+# LoCo is the yolo_iod protocol proven by existing code AND logs (traditional
+# configs/40_40 has its split generation commented out). Only the PROTOCOL is
+# taken; NONE of yolo_iod's CL mechanisms (KD/CPR/IKS/GPS/unknown/pseudo) are
+# used. We reproduce the mutual-exclusion policy with seed 42 keeping ORIGINAL
+# COCO category ids (this project's convention); per-image assignment is a
+# faithful deterministic reproduction of the LoCo policy.
+# =====================================================================
+name: loco_coco_40_40
+dataset: loco_coco
+data_root: /home/huanghai/yolo_world_test/data/coco
+train_ann: annotations/instances_train2017.json
+val_ann: annotations/instances_val2017.json
+train_img_prefix: train2017/
+val_img_prefix: val2017/
+
+# LoCo g_40_40 custom order. Contiguous id = index (base 0-39, novel 40-79).
+# Old-class ids stay stable across stages (new classes appended).
+class_order:
+  # ---- stage 0 (base 40), g_40_40[0] ----
+  - person
+  - bicycle
+  - car
+  - motorcycle
+  - airplane
+  - bus
+  - train
+  - truck
+  - boat
+  - traffic light
+  - fire hydrant
+  - stop sign
+  - parking meter
+  - bench
+  - bird
+  - dog
+  - horse
+  - sheep
+  - cow
+  - elephant
+  - bear
+  - zebra
+  - giraffe
+  - backpack
+  - umbrella
+  - handbag
+  - tie
+  - suitcase
+  - frisbee
+  - skis
+  - snowboard
+  - sports ball
+  - kite
+  - baseball bat
+  - baseball glove
+  - skateboard
+  - surfboard
+  - tennis racket
+  - hair drier
+  - toothbrush
+  # ---- stage 1 (novel 40), g_40_40[1] ----
+  - cat
+  - bottle
+  - wine glass
+  - cup
+  - fork
+  - knife
+  - spoon
+  - bowl
+  - banana
+  - apple
+  - sandwich
+  - orange
+  - broccoli
+  - carrot
+  - hot dog
+  - pizza
+  - donut
+  - cake
+  - chair
+  - couch
+  - potted plant
+  - bed
+  - dining table
+  - toilet
+  - tv
+  - laptop
+  - mouse
+  - remote
+  - keyboard
+  - cell phone
+  - microwave
+  - oven
+  - sink
+  - refrigerator
+  - book
+  - clock
+  - vase
+  - scissors
+  - teddy bear
+  - toaster
+
+stage_sizes: [40, 40]
+
+# LoCo mutually-exclusive image assignment (recovered)
+split_seed: 42
+train_policy:
+  mutually_exclusive_images: true      # each train image belongs to ONE stage
+  keep_only_new_class_annotations: true
+val_policy:
+  include_image_if_has_cumulative_class: true
+  keep_only_cumulative_class_annotations: true
+
+schedule:
+  max_epochs: 20
+  close_mosaic_epochs: 10
+  batch_size: 16
+  base_lr: 0.0002
+  weight_decay: 0.05
+  img_scale: [640, 640]
+  optimizer: AdamW
+
+evaluation:
+  metric: bbox
+  classwise: true
+  proposal_nums: [100, 1, 10]
+
+seeds: [0, 1, 2]

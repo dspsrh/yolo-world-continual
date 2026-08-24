@@ -1,0 +1,36 @@
+# =====================================================================
+# Condition A -- NO REPLAY (sequential fine-tuning baseline)
+#
+# Identical to yolov12s_world_object_replay.yaml in EVERY field except the
+# `replay` block (Section 14).  Model = YOLOv12s-backbone YOLO-World from
+# yolo_world_test (configs/yoloworld_s_yolo12s_coco.py).  No KD / teacher /
+# CPR / IKS / ERD / GDA / pseudo-labels / prototype selection.
+# =====================================================================
+experiment: yolov12s_world_no_replay
+condition: no_replay
+base_config: configs/yoloworld_s_yolo12s_coco.py
+protocol: configs/continual/protocols/loco_coco_40_40.yaml
+
+# initialization for stage 0 (Section 11): YOLOv12s backbone from the
+# Ultralytics COCO-pretrained .pt (already wired in base_config), neck/head
+# random, CLIP ViT-B/32 text encoder frozen.  Stage t>0 loads stage t-1.
+init:
+  backbone_checkpoint: data/weights/yolo12s.pt
+  text_encoder: data/weights/clip-vit-base-patch32
+  text_encoder_frozen: true
+
+# schedule mirrors the recovered protocol (shared by BOTH conditions)
+schedule:
+  max_epochs: 20
+  close_mosaic_epochs: 10
+  batch_size: 16
+  base_lr: 0.0002
+  weight_decay: 0.05
+  img_scale: [640, 640]
+  optimizer: AdamW
+  precision: amp_fp16          # identical precision in both conditions
+
+seeds: [0, 1, 2]
+
+replay:
+  enabled: false

@@ -1,0 +1,47 @@
+{
+  "stage0_seed0": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/stage0_seed0/epoch_20.pth",
+    "sha256": "56b3e166daea50c9af8c8a1074d0c7921e4d86da2dae2cf5c6d9e6215b41b433",
+    "bytes": 753260381
+  },
+  "no_replay_seed0_stage1": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/no_replay_seed0_stage1/epoch_20.pth",
+    "sha256": "585939d03998d945a78a6486822adea6a1c64073307bca6dc0f1dec80c75db4b",
+    "bytes": 746077085
+  },
+  "replay_seed0_stage1": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/replay_seed0_stage1/epoch_20.pth",
+    "sha256": "84e8b4bd0944916de48cc0531ac28d37f3fbea50183f3612aa88f6f5deffe327",
+    "bytes": 746069149
+  },
+  "stage0_seed1": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/stage0_seed1/epoch_20.pth",
+    "sha256": "6b65878a8116488bbdf2e97e9d62d593756db2ae8c2890754053676ec160886a",
+    "bytes": 753243677
+  },
+  "no_replay_seed1_stage1": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/no_replay_seed1_stage1/epoch_20.pth",
+    "sha256": "ecf36d8135f2c8743240b3b3d5fe9e3ddf3053eb7e65f254fdb1c28d7f4a2d37",
+    "bytes": 746071837
+  },
+  "replay_seed1_stage1": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/replay_seed1_stage1/epoch_20.pth",
+    "sha256": "98e12487b355dbc5a0eaba92c532eab4c86e6c11ae7466ce0b5623ebc2ba50fa",
+    "bytes": 746067677
+  },
+  "stage0_seed2": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/stage0_seed2/epoch_20.pth",
+    "sha256": "80f9c11e31a059b27afd552be680120487821d096e4d3f61d4c960020ba6a60b",
+    "bytes": 753257565
+  },
+  "no_replay_seed2_stage1": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/no_replay_seed2_stage1/epoch_20.pth",
+    "sha256": "4f902f092aafde29c661d3214fbf9242c891890eaae181637fea72af90eb015f",
+    "bytes": 746063005
+  },
+  "replay_seed2_stage1": {
+    "path": "runs/object_crop_replay/master_20260721_034448/runs/replay_seed2_stage1/epoch_20.pth",
+    "sha256": "557fad66643086b752a135de593bf6d924e8e811fd4e1c24d5cefdd293b02289",
+    "bytes": 746068573
+  }
+}
